@@ -47,26 +47,11 @@ BinTree diff_tree(BinTree *tree, enum Variables diff_var)
     error = write_text_to_tex(TEX_FILE_NAME, "\nДля этого:\n");
     diff_tree_check_error("Error while writing text to tex");
 
-    BinTree tmp_tree = {};
-    tmp_tree.root = diff(tree->root, diff_var);
-
-    FLOG("<h1>Tree after diff without constants folding:</h1>");
-    tree_dump(&tmp_tree);
-
     BinTree dtree = {};
-
-    dtree.root = fold_consts(tmp_tree.root);
+    dtree.root = diff(tree->root, diff_var);
     dtree.n_nodes = count_tree_size(&dtree);
 
-    error = write_text_to_tex(TEX_FILE_NAME, "\nТеперь выполним свертку констант. Очевидно, что\n");
-    diff_tree_check_error("Error while writing text to tex");
-
-    dump_equal_nodes_to_tex(tmp_tree.root, dtree.root, TEX_FILE_NAME);
-    diff_tree_check_error("Error while writing text to tex");
-
-    tree_destroy(&tmp_tree);
-
-    FLOG("<h1>Tree after diff with constant folding:</h1>");
+    FLOG("<h1>Tree after diff folding:</h1>");
     tree_dump(&dtree);
 
     return dtree;
@@ -96,9 +81,6 @@ Node *diff(Node *node, enum Variables diff_var)
 
         ret_node = const_node(0);
 
-        error = dump_equal_nodes_to_tex(node, ret_node, TEX_FILE_NAME);
-        diff_check_error("Error writing equal nodes to tex");
-
         break;
 
     case DT_VAR:
@@ -115,24 +97,28 @@ Node *diff(Node *node, enum Variables diff_var)
 
         diff_check_error("Error while writing text to tex");
 
-        error = dump_equal_nodes_to_tex(node, ret_node, TEX_FILE_NAME);
-        diff_check_error("Error writing equal nodes to tex");
-
         break;
     }
 
     case DT_OP:
-        ret_node = diff_operator(node, node->left, node->right, (enum Operators)node->data, diff_var);
+        ret_node = diff_operator(node->left, node->right, (enum Operators)node->data, diff_var);
         break;
 
     default:
         LOG("HUETAAAAAAA");
     }
 
-    return ret_node;
+    Node *folded_ret_node = fold_consts(ret_node);
+
+    dump_equal_nodes_to_tex(node, folded_ret_node, TEX_FILE_NAME);
+    diff_check_error("Error while writing text to tex");
+
+    node_destroy(&ret_node);
+
+    return folded_ret_node;
 }
 
-Node *diff_operator(Node *node, Node *node_left, Node *node_right, enum Operators op, enum Variables diff_var)
+Node *diff_operator(Node *node_left, Node *node_right, enum Operators op, enum Variables diff_var)
 {
     if (is_unary_op(op))
         assert(!node_left);
@@ -337,7 +323,6 @@ Node *diff_operator(Node *node, Node *node_left, Node *node_right, enum Operator
     }
 
     write_text_to_tex(TEX_FILE_NAME, "\nТогда получим:\n");
-    dump_equal_nodes_to_tex(node, ret_node, TEX_FILE_NAME);
     return ret_node;
 }
 

@@ -160,7 +160,7 @@ static int diff_n_func(BinTree *tree, const char *tex_file_name)
         {
             write_text_to_tex(tex_file_name, "\\textbf{%d. Вычислим %d-ю производную исходной функции}\n", i, i);
             mainloop_check_error("Error while writing text to tex");
-            error = dump_tree_to_tex(tree, tex_file_name, TM_N_DERIVATIVE, VAR_X, i, 0);
+            error = dump_tree_to_tex(tree, tex_file_name, TM_FUNCTION, VAR_X, 0, 0);
             mainloop_check_error("Error while dumping function tree to tex");
             dtree = diff_tree(&dtree, diff_var);
         }
