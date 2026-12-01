@@ -31,6 +31,7 @@ static int is_one(Node *node);
 static int is_minus_one(Node *node);
 static int is_e(Node *node);
 static int is_pi(Node *node);
+static int is_const(Node *node);
 
 BinTree diff_tree(BinTree *tree, enum Variables diff_var)
 {
@@ -161,7 +162,7 @@ Node *diff_operator(Node *node_left, Node *node_right, enum Operators op, enum V
     }
     case OP_POW:
     {
-        if (node_right->type == DT_CONST || is_e(node_right) || is_pi(node_right))
+        if (is_const(node_right))
         {
             write_text_to_tex(TEX_FILE_NAME, "\nПроизводная степенной функции считается как\n");
             write_text_to_tex(TEX_FILE_NAME, "\\[{({x}^{a})}' = a \\cdot {x}^{a-1}\\]\n");
@@ -176,7 +177,7 @@ Node *diff_operator(Node *node_left, Node *node_right, enum Operators op, enum V
             write_text_to_tex(TEX_FILE_NAME, "\\[{({u}^{v})}' = ({u}^{v}) \\cdot {(u \\cdot \\ln{v})}'\\]\n");
             Node *pow = pow_node(CL, CR);
 
-            if (node_left->type == DT_VAR && is_e(node_left))
+            if (is_e(node_left))
             {
                 write_text_to_tex(TEX_FILE_NAME, "\nТак как в основании лежит $e$, на логарифм можно забить, получим формулу\n");
                 write_text_to_tex(TEX_FILE_NAME, "\\[{({e}^{v})}' = ({e}^{v}) \\cdot {u}'\\]\n");
@@ -374,7 +375,7 @@ Node *fold_consts(Node *node)
             return CR;
         if (is_one(node_right))
             return CL;
-        if (node_left->type != DT_CONST && node_right->type == DT_CONST)
+        if (!is_const(node_left) && is_const(node_right))
             return mul_node(CR, CL);
     }
     else if (op == OP_DIV)
@@ -515,4 +516,9 @@ static int is_pi(Node *node)
         return 0;
 
     return (enum Variables)node->data == VAR_PI;
+}
+
+static int is_const(Node *node)
+{
+    return node->type == DT_CONST || is_e(node) || is_pi(node);
 }
